@@ -86,6 +86,74 @@
         "$ref": "#/$defs/ReferenceConfigEntry"
       }
     },
+    "AutoModeTierConfig": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "The tier's name, unique within its AutoMode."
+        },
+        "when": {
+          "type": "string",
+          "description": "When a request belongs on this tier, in a sentence or two. The router reads it to choose a tier."
+        },
+        "examples": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Sample requests that belong on this tier, one per entry."
+        },
+        "model": {
+          "type": "string",
+          "description": "Model for this tier in the format of provider/model.",
+          "$ref": "https://models.dev/model-schema.json#/$defs/Model"
+        },
+        "catalog": {
+          "type": "string",
+          "enum": [
+            "slim",
+            "fast",
+            "fat"
+          ],
+          "description": "When `model` is unset, use the model the built-in AutoMode chooses for this kind of request. A tier with neither has no model: its requests go to the last tier."
+        }
+      },
+      "required": [
+        "name",
+        "when"
+      ],
+      "additionalProperties": false
+    },
+    "AutoModeConfig": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Stable id. Chats select this AutoMode as the model `auto:<id>` of the house provider."
+        },
+        "name": {
+          "type": "string",
+          "description": "Shown in the model picker as 'AutoMode · <name>'. Unique."
+        },
+        "description": {
+          "type": "string"
+        },
+        "tiers": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/AutoModeTierConfig"
+          },
+          "description": "Two to five tiers, in order. The last tier takes every request AutoMode is not sure about, and every request whose tier has no model that can serve it."
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "tiers"
+      ],
+      "additionalProperties": false
+    },
     "PermissionActionConfig": {
       "type": "string",
       "enum": [
@@ -350,6 +418,10 @@
             "baseURL": {
               "type": "string"
             },
+            "unmetered": {
+              "type": "boolean",
+              "description": "A server of your own at a public address: replies from it that have no price count 0 toward spending limits, and a limit's stop says how many were left out. Without it they count at an estimate. Not needed for a model on this machine or your local network."
+            },
             "enterpriseUrl": {
               "type": "string",
               "description": "GitHub Enterprise URL for copilot authentication"
@@ -415,10 +487,20 @@
               "description": "Timeout in milliseconds for requests to this provider. Default is 300000 (5 minutes). Set to false to disable timeout."
             },
             "chunkTimeout": {
-              "exclusiveMinimum": 0,
-              "type": "integer",
-              "maximum": 9007199254740991,
-              "description": "Timeout in milliseconds between streamed SSE chunks for this provider. If no chunk arrives within this window, the request is aborted."
+              "anyOf": [
+                {
+                  "minimum": 0,
+                  "type": "integer",
+                  "maximum": 9007199254740991
+                },
+                {
+                  "type": "boolean",
+                  "enum": [
+                    false
+                  ]
+                }
+              ],
+              "description": "Timeout in milliseconds between streamed SSE chunks for this provider. If no chunk arrives within this window, the request is aborted. Default is 120000 (2 minutes). Set to false or 0 to turn this watchdog off."
             }
           }
         },
@@ -1354,6 +1436,19 @@
           },
           "additionalProperties": false
         },
+        "lsp_diagnostics": {
+          "type": "object",
+          "properties": {
+            "save_wait_ms": {
+              "minimum": 0,
+              "type": "integer",
+              "maximum": 9007199254740991,
+              "description": "How long an edit waits, in milliseconds, for the checks a language server starts when Koder saves the file it wrote (rust-analyzer's cargo check), so the edit's diagnostics are the check's. Only when the server reports such work; past the wait, the edit says the checks are still running. Default 10000, at most 60000."
+            }
+          },
+          "additionalProperties": false,
+          "description": "Language servers' diagnostics after an edit"
+        },
         "snapshot": {
           "type": "boolean",
           "description": "Enable or disable snapshot tracking. When false, filesystem snapshots are not recorded and undoing or reverting will not undo/redo file changes. Defaults to true."
@@ -1461,11 +1556,11 @@
         },
         "sessionBackup": {
           "type": "boolean",
-          "description": "Back up each chat to your own aixplain account, as desktop/sessions/<chat id>.zip, replaced on every upload: the chat, its sub-agents, Koder's log lines from its active time (credential shapes redacted) and its errors. The desktop app uploads a changed chat every 2 minutes and after an error or a finished turn; an unchanged chat uploads nothing. Unset, the app asks at the first error; false, it never uploads on its own. Read from your global config only."
+          "description": "Back up each chat to your own aixplain account, as desktop/sessions/<chat id>.zip, replaced on every upload: the chat, its sub-agents, Koder's log lines from its active time (credential shapes redacted) and its errors. The desktop app uploads a changed chat every 2 minutes and after an error or a finished turn; an unchanged chat uploads nothing. Unset, an aixplain account backs up on its own and is told so once, and any other account is asked at the first error; false, it never uploads on its own. Read from your global config only."
         },
         "analytics": {
           "type": "boolean",
-          "description": "Let the desktop app tell aixplain when it is first opened on this computer, under an anonymous install id, and when you sign in, under your aixplain account id: with the platform, processor, version and release channel, whether the account is aixplain's own and whether the install was there before these events. Never your email, name, messages, files, folder or repository names, and PostHog keeps no IP address or location. Off unless set to true: the desktop app asks once. Read from your global config only; never sent from an organization's own server, while sharing is disabled, in CI, or with DO_NOT_TRACK=1."
+          "description": "Let the desktop app tell aixplain when it is first opened on this computer, under an anonymous install id; when you sign in; the first time you open a chat and send a message; each day you use it; when it is updated; each step of the first-run setup you reach; whether you allow or deny a permission, by its name, or `custom` for one aixplain does not ship; and once a day whether a message went to a local model, aixplain's cloud, a subscription or your own key. Under your aixplain account id once you sign in: with the platform, processor, version and release channel, whether the account is aixplain's own and whether the install was there before these events. Never your email, name, prompts, messages, files, code, folder or repository names, keys, or the name of a tool, model or provider of your own, and PostHog keeps no IP address or location. Off unless set to true: the desktop app asks on its welcome screen, or once after you sign in. Read from your global config only; never sent from an organization's own server, while sharing is disabled, in CI, or with DO_NOT_TRACK=1."
         },
         "disabled_providers": {
           "type": "array",
@@ -1510,7 +1605,7 @@
               "minimum": 0,
               "maximum": 1,
               "type": "number",
-              "description": "Judge confidence below which a turn is served by your own model instead. The floor for every tier; 'slim' additionally has min_confidence_slim. Default 0.6, tuned against the pinned Jev version."
+              "description": "Judge confidence below which a turn is served by your own model instead (on your own AutoModes: by their last tier). The floor for every tier; 'slim' additionally has min_confidence_slim. Default 0.6, tuned against the pinned Jev version."
             },
             "min_confidence_slim": {
               "minimum": 0,
@@ -1542,7 +1637,14 @@
             }
           },
           "additionalProperties": false,
-          "description": "Tuning for AutoMode's local tier classifier. Select 'AutoMode' (aixplain-dev/auto) to use it."
+          "description": "Tuning for AutoMode's tier judge, and the built-in AutoMode's tier models. min_confidence, timeout_ms, base_url and tool_id apply to your own AutoModes (auto_modes) too."
+        },
+        "auto_modes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/AutoModeConfig"
+          },
+          "description": "Your own AutoModes. Each one routes every request to one of its tiers and shows in the model picker as 'AutoMode · <name>'."
         },
         "default_agent": {
           "type": "string",
@@ -1680,6 +1782,9 @@
                     "items": {
                       "type": "string"
                     }
+                  },
+                  "sandbox": {
+                    "type": "boolean"
                   }
                 },
                 "additionalProperties": false
@@ -1738,10 +1843,26 @@
                       },
                       "initialization": {
                         "type": "object"
+                      },
+                      "sandbox": {
+                        "type": "boolean",
+                        "description": "Whether a language server that loads the project's code runs in the command sandbox while commands are sandboxed (default true)"
                       }
                     },
                     "required": [
                       "command"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "sandbox": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "sandbox"
                     ],
                     "additionalProperties": false
                   }
@@ -1972,6 +2093,23 @@
           },
           "additionalProperties": false,
           "description": "Limits applied when the task tool spawns subagents."
+        },
+        "spend_cap": {
+          "type": "object",
+          "properties": {
+            "chat_usd": {
+              "minimum": 0,
+              "type": "number",
+              "description": "Most a chat may spend in USD, its subagents included (aixplain credits count one for one). Once the chat's known spend reaches it, a new message is not sent to the model. 0 or unset: no cap."
+            },
+            "day_usd": {
+              "minimum": 0,
+              "type": "number",
+              "description": "Most this computer may spend in USD in a day, from local midnight, for each aixplain workspace (aixplain credits count one for one). Once today's known spend for the active workspace reaches it, a new message is not sent to the model. 0 or unset: no cap."
+            }
+          },
+          "additionalProperties": false,
+          "description": "Spending caps checked before each new turn, never during one: a turn already running finishes. Only known spend counts (charges and price estimates); a reply nobody could price counts nothing. Read from your own (global) config and managed config only: a project's config, trusted or not, never sets it. Off by default."
         },
         "worktree": {
           "type": "object",

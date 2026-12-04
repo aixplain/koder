@@ -35,9 +35,9 @@ inputs:
     required: false
 
   version:
-    description: "Exact koder release to install (e.g. 0.5.8). Defaults to the release this action revision was verified against; any other version must publish SHA256SUMS."
+    description: "Exact koder release to install (e.g. 0.6.0). Defaults to the release this action revision was verified against; any other version must publish SHA256SUMS."
     required: false
-    default: "0.5.8"
+    default: "0.6.0"
 
   oidc_base_url:
     description: "Base URL for OIDC token exchange API. Only required when running a custom GitHub App install. Defaults to https://api.aixplain.com"
@@ -57,15 +57,15 @@ runs:
         KODER_VERSION: ${{ inputs.version }}
         # Hashes of the default release's archives, from the release assets'
         # published `digest`. Bump them together with the `version` default:
-        #   gh api repos/aixplain/koder/releases/tags/v<version> \
-        #     --jq '.assets[] | select(.name|test("^koder-")) | "\(.name) \(.digest)"'
-        PINNED_VERSION: "0.5.8"
+        # `bun script/action-pin.ts --write <version>` writes all three, and
+        # `bun script/action-pin.ts` (the release candidate's gate) checks them.
+        PINNED_VERSION: "0.6.0"
         PINNED_SUMS: |
-          fe7f5c291eec02ad85e9382744f0f5a665e4962fbc9af7f6413242ca6c6a1355  koder-darwin-arm64.tar.gz
-          98bad30e84e1965e037354a22fc5e65a9eb9084387f3537634ac1a85b6941c1f  koder-darwin-x64.tar.gz
-          32bbb892a5ee88264ef38d54d7c5e13d4558a6652556bac6e31b78c30dd0b1ab  koder-linux-arm64.tar.gz
-          459934c5cc80655049f0d2eb0fc1085d1d3834fd06b7a17eff377cddb69782f9  koder-linux-x64.tar.gz
-          94dbebc948e53791f0ddb99c22483e4c72030b59f0b085163a9310179f5d5b01  koder-windows-x64.tar.gz
+          6b7b5b5f61582f4569fef1b2e78eb0110b0115a00817f88f8322cccade2df033  koder-darwin-arm64.tar.gz
+          82ef65ebeec1f83a98b8e4e276007505af1d247775939e397687cce4a545e58b  koder-darwin-x64.tar.gz
+          68450daa4676f8ad125bac5049d423411aede2575da05b95ad16718dc8f57d23  koder-linux-arm64.tar.gz
+          ea51dad9bc4b5a99f5855fab5f47236901611aab7c726e7a7705da761084919c  koder-linux-x64.tar.gz
+          c79f2aa81f7ed005fc194619965908b4018e0c6814166bbdb5db890bb1936d13  koder-windows-x64.tar.gz
       run: |
         set -euo pipefail
         version="${KODER_VERSION#v}"
