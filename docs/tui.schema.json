@@ -38416,6 +38416,10 @@
     "mouse": {
       "type": "boolean",
       "description": "Enable or disable mouse capture (default: true). Set to false if the TUI reacts to cursor movement you didn't intend — keyboard scrolling keeps working and your terminal's native text selection comes back."
+    },
+    "inline": {
+      "type": "boolean",
+      "description": "Render inline in the normal terminal scrollback buffer without entering alternate screen or capturing the mouse (default: false)."
     }
   },
   "additionalProperties": false,
