@@ -1476,6 +1476,13 @@
               },
               "description": "Linked items turned off, by id: \"mcp:<name>\", \"command:<name>\", \"rule:<file>\", \"agent:<name>\". A linked skill is turned off through skills.disabled."
             },
+            "on": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Linked MCP servers explicitly turned on in Koder even when disabled in their source tool, by id: \"mcp:<name>\"."
+            },
             "claude_home": {
               "type": "boolean",
               "description": "Whether Koder uses your own Claude Code settings and skills (~/.claude and ~/.claude.json: skills, agents, commands, rules, CLAUDE.md, hooks, MCP servers). Unset until you answer Koder's one-time question; nothing there is read until this is true. A project's own .claude folder is not covered: it follows workspace trust."
@@ -1575,6 +1582,10 @@
             "type": "string"
           },
           "description": "When set, ONLY these providers will be enabled. All other providers will be ignored"
+        },
+        "subscription_failover": {
+          "type": "boolean",
+          "description": "Automatically switch to another signed-in account of the same subscription (Claude Code or Codex) when a turn hits a rate or usage limit. Defaults to true."
         },
         "model": {
           "type": "string",

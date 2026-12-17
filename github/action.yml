@@ -35,9 +35,9 @@ inputs:
     required: false
 
   version:
-    description: "Exact koder release to install (e.g. 0.6.1). Defaults to the release this action revision was verified against; any other version must publish SHA256SUMS."
+    description: "Exact koder release to install (e.g. 0.6.3). Defaults to the release this action revision was verified against; any other version must publish SHA256SUMS."
     required: false
-    default: "0.6.1"
+    default: "0.6.3"
 
   oidc_base_url:
     description: "Base URL for OIDC token exchange API. Only required when running a custom GitHub App install. Defaults to https://api.aixplain.com"
@@ -59,13 +59,13 @@ runs:
         # published `digest`. Bump them together with the `version` default:
         # `bun script/action-pin.ts --write <version>` writes all three, and
         # `bun script/action-pin.ts` (the release candidate's gate) checks them.
-        PINNED_VERSION: "0.6.1"
+        PINNED_VERSION: "0.6.3"
         PINNED_SUMS: |
-          3d4d5b9ea903844b3a43035fc702e5b83a291a5e2008e6dd87c673f8541340a8  koder-darwin-arm64.tar.gz
-          ebe15f0ddce8da282b7daef95255e0e55edad6f275d9b66bbf59bd160439e103  koder-darwin-x64.tar.gz
-          d1ed03eb9e112a42f421106dc78db715e666d2a3e848d8d831c7d80e3f82aa23  koder-linux-arm64.tar.gz
-          a2783d38a7551a1caeb573a555184fa59b89e01bde1fa4b129936ebd8a2c3736  koder-linux-x64.tar.gz
-          d94ce81c06c160d240112f1ecd8a6e0a8b96d49456640ba22c4317b8bf5cbb6d  koder-windows-x64.tar.gz
+          b685e5468753a1a0a62a8e1fab7e7ed73add5e708213a57bf4d2ea2740a5e8dd  koder-darwin-arm64.tar.gz
+          6e2cc18d57ea4aa6a063f5cdbc2b87a2c111436b61ee37aed0d90fa3e23354b6  koder-darwin-x64.tar.gz
+          b32110fe72c0d8e302d4b49611e61445866390a425964eee6c87bf740eddf73d  koder-linux-arm64.tar.gz
+          20836a1d675ce380fa0651cadc1219f63e65910530dbfaaa7d24e3a3cac2a418  koder-linux-x64.tar.gz
+          51ce724e918cbdb714704fd8c9dcfc046f738bc99478677119a2b4823b8b2beb  koder-windows-x64.tar.gz
       run: |
         set -euo pipefail
         version="${KODER_VERSION#v}"
