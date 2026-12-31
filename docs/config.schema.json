@@ -1476,6 +1476,13 @@
               },
               "description": "Linked items turned off, by id: \"mcp:<name>\", \"command:<name>\", \"rule:<file>\", \"agent:<name>\". A linked skill is turned off through skills.disabled."
             },
+            "on": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Linked MCP servers explicitly turned on in Koder even when disabled in their source tool, by id: \"mcp:<name>\"."
+            },
             "claude_home": {
               "type": "boolean",
               "description": "Whether Koder uses your own Claude Code settings and skills (~/.claude and ~/.claude.json: skills, agents, commands, rules, CLAUDE.md, hooks, MCP servers). Unset until you answer Koder's one-time question; nothing there is read until this is true. A project's own .claude folder is not covered: it follows workspace trust."
@@ -1575,6 +1582,10 @@
             "type": "string"
           },
           "description": "When set, ONLY these providers will be enabled. All other providers will be ignored"
+        },
+        "subscription_failover": {
+          "type": "boolean",
+          "description": "Automatically switch to another signed-in account of the same subscription (Claude Code or Codex) when a turn hits a rate or usage limit. Defaults to true."
         },
         "model": {
           "type": "string",
@@ -2033,6 +2044,18 @@
               "type": "integer",
               "maximum": 9007199254740991,
               "description": "Absolute token target for the working context: overflow and prune thresholds are measured against it instead of the model's context window (never above the model maximum minus reserved), so a large-window model compacts earlier without changing the model. Default: 160000; set it higher to use more of a large window."
+            },
+            "pre_compact": {
+              "type": "boolean",
+              "description": "Speculatively compact before a continuing tool-call step once context reaches 90% of the usable window while prompt cache is still warm (default: true)."
+            },
+            "native": {
+              "type": "boolean",
+              "description": "Use provider-native server-side context compaction when supported (default: false)."
+            },
+            "degradation_ladder": {
+              "type": "boolean",
+              "description": "Enable 5-level compaction degradation and deterministic emergency fallback (default: false)."
             }
           },
           "additionalProperties": false
@@ -2125,6 +2148,15 @@
               "type": "integer",
               "maximum": 9007199254740991,
               "description": "Hours a subagent worktree may sit idle (no session activity in it) before it is removed automatically (unset, the default: never). A worktree made from the app, one with a session running in it, uncommitted changes, or commits that haven't landed on the default branch is never removed. Checked before a new worktree is created, not on a live timer."
+            },
+            "shared_checkout_guard": {
+              "type": "string",
+              "enum": [
+                "warn",
+                "isolate",
+                "off"
+              ],
+              "description": "Behavior when write-capable subagents share a checkout: warn (default), isolate, or off."
             }
           },
           "additionalProperties": false,
@@ -2347,7 +2379,14 @@
               "items": {
                 "type": "string"
               },
-              "description": "Tools that should only be available to primary agents."
+              "description": "Tools restricted to primary agents (legacy callers may also read it as a full-schema hint; prefer experimental.full_schema_tools for schemas)."
+            },
+            "full_schema_tools": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Tools that always keep their full schemas under deferred tools or tool search without restricting them from subagents."
             },
             "continue_loop_on_deny": {
               "type": "boolean",
@@ -2443,7 +2482,7 @@
             },
             "deferred_tools": {
               "type": "boolean",
-              "description": "Send tool names and short descriptions instead of every full JSON schema, and expose a tool_describe lookup to load one on demand. Smaller tool payload per request for large catalogs; the model can still call every tool, and calls are still validated against the real schema. Tools named in experimental.primary_tools keep their full schema. Unset (default): automatic. Once MCP tools' schemas pass ~4k tokens, MCP tools are found on demand through tool_search (listing the connected servers) while every built-in tool keeps its full schema; otherwise this deferral turns on once the tools outside the core built-ins pass ~1k tokens, keeping the core built-in tools' schemas. false: always send full schemas. true: always defer."
+              "description": "Send tool names and short descriptions instead of every full JSON schema, and expose a tool_describe lookup to load one on demand. Smaller tool payload per request for large catalogs; the model can still call every tool, and calls are still validated against the real schema. Tools named in experimental.full_schema_tools (or legacy experimental.primary_tools) keep their full schema. Unset (default): automatic. Once MCP tools' schemas pass ~4k tokens, MCP tools are found on demand through tool_search (listing the connected servers) while every built-in tool keeps its full schema; otherwise this deferral turns on once the tools outside the core built-ins pass ~1k tokens, keeping the core built-in tools' schemas. false: always send full schemas. true: always defer."
             },
             "tool_search": {
               "type": "boolean",
@@ -2481,6 +2520,14 @@
             "request_attribution": {
               "type": "boolean",
               "description": "Log numeric sizes of the assembled prompt, selected schemas and replayed tool results on each request. Estimates, not provider billing. Off by default."
+            },
+            "code_mode": {
+              "type": "boolean",
+              "description": "Expose the code_execute JS REPL tool for multi-step read-only analysis (default: false)."
+            },
+            "superpowers": {
+              "type": "boolean",
+              "description": "Opt-in bootstrap injecting Superpowers workflow instructions into top-level coding turns (default: false)."
             }
           },
           "additionalProperties": false
